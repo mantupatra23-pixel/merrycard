@@ -1,13 +1,13 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { Sparkles, Volume2, Share2, Download, Gift, Users, Heart, Baby, CheckCircle2, RotateCcw } from "lucide-react";
+import { Volume2, Share2, Download, RotateCcw } from "lucide-react";
 
 type Mode = "kids" | "friends" | "elders" | "family";
 
 interface CardResult {
-  badge: string;
-  headline: string;
+  title: string;
+  subtitle: string;
   message: string;
   voiceScript: string;
 }
@@ -15,57 +15,52 @@ interface CardResult {
 const MODES: {
   id: Mode;
   label: string;
-  sub: string;
-  placeholderName: string;
-  placeholderDetail: string;
-  quickChips: string[];
-  icon: React.ReactNode;
-  theme: string;
-  accent: string;
+  hint: string;
+  namePlaceholder: string;
+  detailPlaceholder: string;
+  suggestions: string[];
+  cardBg: string;
+  accentText: string;
 }[] = [
   {
     id: "kids",
     label: "Kids",
-    sub: "North Pole Certificate",
-    placeholderName: "Bacche ka naam (e.g. Aarav)",
-    placeholderDetail: "Achhi aadat ya gift wish",
-    quickChips: ["Good Student", "Helpful Kid", "New Toy Wish", "Drawing Star"],
-    icon: <Baby className="w-5 h-5" />,
-    theme: "from-rose-950 via-red-900 to-amber-900",
-    accent: "text-amber-300 border-amber-400/40",
+    hint: "Bacchon ke liye warm wish",
+    namePlaceholder: "Bacche ka naam (e.g. Aarav)",
+    detailPlaceholder: "Jaise: school mein achha kiya ya naya khilona",
+    suggestions: ["School mein mehnat", "Pyaara bachha", "Nayi cycle ki wish"],
+    cardBg: "bg-[#fffdf9] border-red-900/20 text-stone-900",
+    accentText: "text-red-800",
   },
   {
     id: "friends",
     label: "Friends",
-    sub: "Naughty / Nice Roast",
-    placeholderName: "Dost ka naam (e.g. Rahul)",
-    placeholderDetail: "Funny habit ya dosti ka mazaak",
-    quickChips: ["Late Reply", "Gym Skip", "Udhaar Bhool gaya", "Night Owl"],
-    icon: <Gift className="w-5 h-5" />,
-    theme: "from-purple-950 via-fuchsia-950 to-rose-900",
-    accent: "text-pink-300 border-pink-400/40",
+    hint: "Doston ke liye natural masti",
+    namePlaceholder: "Dost ka naam (e.g. Rahul)",
+    detailPlaceholder: "Jaise: late reply, chai break, ya saath ki yaadein",
+    suggestions: ["Late reply", "Chai & gupshup", "Purani dosti"],
+    cardBg: "bg-[#fdfaf5] border-stone-800/20 text-stone-900",
+    accentText: "text-emerald-800",
   },
   {
     id: "elders",
     label: "Parents & Elders",
-    sub: "Blessing & Gratitude",
-    placeholderName: "Naam / Rishta (e.g. Mummy-Papa / Dadi)",
-    placeholderDetail: "Dil se koi pyaari line",
-    quickChips: ["Best Parents", "Good Health", "Endless Love", "Guiding Light"],
-    icon: <Heart className="w-5 h-5" />,
-    theme: "from-emerald-950 via-teal-900 to-slate-900",
-    accent: "text-emerald-300 border-emerald-400/40",
+    hint: "Mummy-Papa, Dada-Dadi ke liye",
+    namePlaceholder: "Naam ya rishta (e.g. Mummy-Papa, Dadi)",
+    detailPlaceholder: "Jaise: unki dekhbhal aur duaon ke liye shukriya",
+    suggestions: ["Achhi sehat", "Aapka pyaar", "Hamesha ka saath"],
+    cardBg: "bg-[#faf8f3] border-amber-900/25 text-stone-900",
+    accentText: "text-amber-900",
   },
   {
     id: "family",
     label: "Whole Family",
-    sub: "Group Greeting Poster",
-    placeholderName: "Family Name (e.g. The Patra Family)",
-    placeholderDetail: "Poore parivaar ke liye wish",
-    quickChips: ["Togetherness", "Joy & Peace", "Prosperity", "Happy Holidays"],
-    icon: <Users className="w-5 h-5" />,
-    theme: "from-red-950 via-amber-950 to-emerald-950",
-    accent: "text-yellow-300 border-yellow-400/40",
+    hint: "Poore parivaar ke liye card",
+    namePlaceholder: "Family ka naam (e.g. Patra Family)",
+    detailPlaceholder: "Jaise: ghar ki khushi aur milkar waqt bitana",
+    suggestions: ["Ghar ki khushi", "Saath ka waqt", "Sukoon & pyaar"],
+    cardBg: "bg-[#fffcf7] border-red-950/20 text-stone-900",
+    accentText: "text-red-900",
   },
 ];
 
@@ -77,11 +72,11 @@ export default function MerryCardHome() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<CardResult | null>(null);
   const [speaking, setSpeaking] = useState(false);
-  const cardRef = useRef<HTMLDivElement>(null);
+  const cardSectionRef = useRef<HTMLDivElement>(null);
 
-  const activeMode = MODES.find((m) => m.id === mode)!;
+  const currentMode = MODES.find((m) => m.id === mode)!;
 
-  const handleGenerate = async (e: React.FormEvent) => {
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
     setLoading(true);
@@ -89,36 +84,41 @@ export default function MerryCardHome() {
       const res = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode, name: name.trim(), detail: detail.trim(), language }),
+        body: JSON.stringify({
+          mode,
+          name: name.trim(),
+          detail: detail.trim(),
+          language,
+        }),
       });
       const data = await res.json();
       setResult(data);
       setTimeout(() => {
-        cardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        cardSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 100);
     } finally {
       setLoading(false);
     }
   };
 
-  const playSantaVoice = () => {
+  const handleVoice = () => {
     if (!result || typeof window === "undefined") return;
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(result.voiceScript);
-    utterance.pitch = 0.72;
-    utterance.rate = 0.9;
-    utterance.onstart = () => setSpeaking(true);
-    utterance.onend = () => setSpeaking(false);
-    window.speechSynthesis.speak(utterance);
+    const utter = new SpeechSynthesisUtterance(result.voiceScript);
+    utter.pitch = 0.85;
+    utter.rate = 0.92;
+    utter.onstart = () => setSpeaking(true);
+    utter.onend = () => setSpeaking(false);
+    window.speechSynthesis.speak(utter);
   };
 
-  const shareWhatsApp = () => {
+  const handleShare = () => {
     if (!result) return;
-    const text = `🎄 *${result.badge}* 🎄\n\n*${result.headline}*\n"${result.message}"\n\nApna Christmas Card banayein 👉 ${window.location.origin}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+    const msg = `${result.title}\n\n${result.message}\n\n— MerryCard (${window.location.origin})`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
   };
 
-  const downloadCardImage = () => {
+  const handleDownload = () => {
     if (!result) return;
     const canvas = document.createElement("canvas");
     canvas.width = 1080;
@@ -126,229 +126,196 @@ export default function MerryCardHome() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const grad = ctx.createLinearGradient(0, 0, 1080, 1920);
-    grad.addColorStop(0, "#450a0a");
-    grad.addColorStop(0.55, "#7f1d1d");
-    grad.addColorStop(1, "#022c22");
-    ctx.fillStyle = grad;
+    // Warm paper background
+    ctx.fillStyle = "#f7f3eb";
     ctx.fillRect(0, 0, 1080, 1920);
 
-    // Decorative gold border
-    ctx.strokeStyle = "rgba(251, 191, 36, 0.75)";
-    ctx.lineWidth = 6;
-    ctx.strokeRect(54, 70, 972, 1780);
+    // Classic card inner border
+    ctx.strokeStyle = "#7f1d1d";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(72, 92, 936, 1736);
 
-    ctx.strokeStyle = "rgba(251, 191, 36, 0.25)";
+    ctx.strokeStyle = "#14532d";
     ctx.lineWidth = 2;
-    ctx.strokeRect(74, 90, 932, 1740);
+    ctx.strokeRect(88, 108, 904, 1704);
 
-    // Top Festive Header
-    ctx.fillStyle = "#fde68a";
-    ctx.font = "bold 32px sans-serif";
+    // Top label
+    ctx.fillStyle = "#14532d";
+    ctx.font = "600 28px Georgia, serif";
     ctx.textAlign = "center";
-    ctx.fillText("✦ MERRY CHRISTMAS 2026 ✦", 540, 190);
+    ctx.fillText("CHRISTMAS GREETING • 2026", 540, 220);
 
-    // Badge Pill
-    ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
-    ctx.fillRect(150, 250, 780, 76);
-    ctx.strokeStyle = "rgba(251, 191, 36, 0.6)";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(150, 250, 780, 76);
+    // Wreath / Festive symbol
+    ctx.font = "96px serif";
+    ctx.fillText("🎄", 540, 380);
 
-    ctx.fillStyle = "#fbbf24";
-    ctx.font = "bold 30px sans-serif";
-    ctx.fillText(result.badge.toUpperCase(), 540, 299);
+    // Title
+    ctx.fillStyle = "#7f1d1d";
+    ctx.font = "bold 62px Georgia, serif";
+    drawWrapped(ctx, result.title, 540, 520, 820, 78);
 
-    // Santa Emblem
-    ctx.font = "130px sans-serif";
-    ctx.fillText("🎅", 540, 485);
+    // Subtitle
+    ctx.fillStyle = "#57534e";
+    ctx.font = "italic 34px Georgia, serif";
+    ctx.fillText(result.subtitle, 540, 650);
 
-    // Headline
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 64px sans-serif";
-    wrapText(ctx, result.headline, 540, 620, 860, 80);
-
-    // Divider
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
+    // Divider line
+    ctx.strokeStyle = "#d6d3d1";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(220, 820);
-    ctx.lineTo(860, 820);
+    ctx.moveTo(320, 720);
+    ctx.lineTo(760, 720);
     ctx.stroke();
 
-    // Message
-    ctx.fillStyle = "#f8fafc";
-    ctx.font = "44px sans-serif";
-    wrapText(ctx, `"${result.message}"`, 540, 920, 840, 66);
+    // Body text
+    ctx.fillStyle = "#1c1917";
+    ctx.font = "44px Georgia, serif";
+    drawWrapped(ctx, result.message, 540, 840, 800, 68);
 
-    // Footer Branding
-    ctx.fillStyle = "#fbbf24";
-    ctx.font = "bold 32px sans-serif";
-    ctx.fillText("MERRYCARD • CREATE YOURS FREE", 540, 1745);
+    // Bottom sign-off
+    ctx.fillStyle = "#78716c";
+    ctx.font = "28px sans-serif";
+    ctx.fillText("MerryCard", 540, 1720);
 
-    const link = document.createElement("a");
-    link.download = `MerryCard-${(name || "christmas").replace(/\s+/g, "-")}.png`;
-    link.href = canvas.toDataURL("image/png");
-    link.click();
+    const a = document.createElement("a");
+    a.download = `${(name || "greeting").toLowerCase().replace(/\s+/g, "-")}-card.png`;
+    a.href = canvas.toDataURL("image/png");
+    a.click();
   };
 
-  function wrapText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth: number, lineHeight: number) {
+  function drawWrapped(
+    ctx: CanvasRenderingContext2D,
+    text: string,
+    x: number,
+    y: number,
+    maxW: number,
+    lineH: number
+  ) {
     const words = text.split(" ");
     let line = "";
-    let currentY = y;
-    for (let n = 0; n < words.length; n++) {
-      const testLine = line + words[n] + " ";
-      if (ctx.measureText(testLine).width > maxWidth && n > 0) {
-        ctx.fillText(line, x, currentY);
-        line = words[n] + " ";
-        currentY += lineHeight;
+    let currY = y;
+    for (let i = 0; i < words.length; i++) {
+      const test = line + words[i] + " ";
+      if (ctx.measureText(test).width > maxW && i > 0) {
+        ctx.fillText(line.trim(), x, currY);
+        line = words[i] + " ";
+        currY += lineH;
       } else {
-        line = testLine;
+        line = test;
       }
     }
-    ctx.fillText(line, x, currentY);
+    ctx.fillText(line.trim(), x, currY);
   }
 
   return (
-    <main className="min-h-screen bg-[#070913] text-white flex flex-col justify-between selection:bg-amber-400 selection:text-slate-950">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-20 backdrop-blur-md bg-[#070913]/85 border-b border-white/10">
-        <div className="max-w-xl mx-auto px-4 py-3.5 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-red-600 to-amber-500 flex items-center justify-center text-xl shadow-md shadow-red-600/20">
-              🎅
-            </div>
-            <div>
-              <span className="font-extrabold text-lg tracking-tight bg-gradient-to-r from-amber-200 via-yellow-300 to-red-400 bg-clip-text text-transparent block leading-none">
-                MerryCard
-              </span>
-              <span className="text-[10px] text-slate-400 tracking-wider uppercase">Christmas 2026</span>
-            </div>
+    <main className="min-h-screen bg-[#f4f0e8] text-stone-900 flex flex-col justify-between">
+      {/* Simple Header */}
+      <header className="border-b border-stone-300/80 bg-[#faf7f2]">
+        <div className="max-w-xl mx-auto px-4 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="text-xl">🎄</span>
+            <span className="font-serif font-bold text-xl text-red-900 tracking-tight">MerryCard</span>
           </div>
-
-          <span className="text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 px-3 py-1 rounded-full border border-emerald-400/25">
-            Instant Status Card
-          </span>
+          <span className="text-xs text-stone-600 font-medium">Christmas 2026</span>
         </div>
       </header>
 
-      {/* Main Container */}
+      {/* Main */}
       <div className="max-w-xl mx-auto w-full px-4 py-7 space-y-6">
-        {/* Hero */}
-        <div className="text-center space-y-2">
-          <div className="inline-block text-xs font-medium px-3 py-1 rounded-full bg-red-500/15 border border-red-400/25 text-amber-200">
-            ✨ Kids • Friends • Parents & Elders • Family
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-black tracking-tight leading-[1.15]">
-            Personal Christmas Card &{" "}
-            <span className="bg-gradient-to-r from-amber-300 to-red-400 bg-clip-text text-transparent">
-              Santa Voice
-            </span>
+        <div className="space-y-1.5">
+          <h1 className="font-serif text-3xl font-bold text-stone-900 leading-snug">
+            Apno ke liye ek <span className="text-red-800">Christmas Card</span> banayein
           </h1>
-          <p className="text-slate-400 text-xs sm:text-sm max-w-md mx-auto">
-            Naam aur ek chhoti si baat daalein — turant WhatsApp Status card aur Santa voice tayar.
+          <p className="text-sm text-stone-600">
+            Bacchon, doston, ghar ke badon, ya poore parivaar ke liye simple greeting card aur voice note.
           </p>
         </div>
 
-        {/* 4 Mode Cards */}
+        {/* Mode Tabs */}
         <div className="grid grid-cols-2 gap-2.5">
-          {MODES.map((item) => {
-            const isSelected = mode === item.id;
+          {MODES.map((m) => {
+            const active = mode === m.id;
             return (
               <button
-                key={item.id}
+                key={m.id}
                 type="button"
                 onClick={() => {
-                  setMode(item.id);
+                  setMode(m.id);
                   setDetail("");
                   setResult(null);
                 }}
-                className={`p-3.5 rounded-2xl border text-left transition-all flex items-start gap-3 ${
-                  isSelected
-                    ? "bg-gradient-to-br from-white/15 to-white/5 border-amber-400 shadow-lg shadow-amber-500/10 scale-[1.01]"
-                    : "bg-white/[0.03] border-white/10 hover:bg-white/[0.07]"
+                className={`p-3 rounded-xl border text-left transition ${
+                  active
+                    ? "bg-red-900 text-white border-red-900 shadow-sm"
+                    : "bg-[#faf7f2] text-stone-800 border-stone-300 hover:border-stone-400"
                 }`}
               >
-                <div
-                  className={`p-2 rounded-xl shrink-0 ${
-                    isSelected ? "bg-amber-400 text-slate-950" : "bg-white/10 text-amber-300"
-                  }`}
-                >
-                  {item.icon}
-                </div>
-                <div className="min-w-0">
-                  <div className="font-bold text-sm text-white truncate">{item.label}</div>
-                  <div className="text-[11px] text-slate-400 leading-snug">{item.sub}</div>
-                </div>
+                <div className="font-semibold text-sm">{m.label}</div>
+                <div className={`text-xs mt-0.5 ${active ? "text-red-100" : "text-stone-500"}`}>{m.hint}</div>
               </button>
             );
           })}
         </div>
 
-        {/* Builder Form */}
+        {/* Form */}
         <form
-          onSubmit={handleGenerate}
-          className="bg-white/[0.04] border border-white/10 rounded-3xl p-5 space-y-4 shadow-xl"
+          onSubmit={handleCreate}
+          className="bg-[#faf7f2] border border-stone-300/90 rounded-2xl p-5 space-y-4 shadow-sm"
         >
           <div>
-            <label className="block text-xs font-semibold text-slate-200 mb-1.5">
-              Kiske liye banana hai? <span className="text-amber-400">*</span>
-            </label>
+            <label className="block text-xs font-semibold text-stone-700 mb-1.5">Naam *</label>
             <input
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder={activeMode.placeholderName}
-              className="w-full rounded-xl bg-[#0c1021] border border-white/15 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400 transition"
+              placeholder={currentMode.namePlaceholder}
+              className="w-full rounded-lg bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-red-800"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-200 mb-1.5">
-              Special Baat / Habit <span className="text-slate-500 font-normal">(Optional)</span>
-            </label>
+            <label className="block text-xs font-semibold text-stone-700 mb-1.5">Koi khaas baat (Optional)</label>
             <input
               type="text"
               value={detail}
               onChange={(e) => setDetail(e.target.value)}
-              placeholder={activeMode.placeholderDetail}
-              className="w-full rounded-xl bg-[#0c1021] border border-white/15 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400 transition"
+              placeholder={currentMode.detailPlaceholder}
+              className="w-full rounded-lg bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-red-800"
             />
-            {/* Quick Chips */}
             <div className="flex flex-wrap gap-1.5 mt-2">
-              {activeMode.quickChips.map((chip) => (
+              {currentMode.suggestions.map((s) => (
                 <button
-                  key={chip}
+                  key={s}
                   type="button"
-                  onClick={() => setDetail(chip)}
-                  className={`text-[11px] px-2.5 py-1 rounded-full border transition ${
-                    detail === chip
-                      ? "bg-amber-400/20 border-amber-400 text-amber-200"
-                      : "bg-white/[0.03] border-white/10 text-slate-400 hover:text-white"
+                  onClick={() => setDetail(s)}
+                  className={`text-xs px-2.5 py-1 rounded-md border transition ${
+                    detail === s
+                      ? "bg-stone-900 text-white border-stone-900"
+                      : "bg-white text-stone-600 border-stone-300 hover:bg-stone-100"
                   }`}
                 >
-                  + {chip}
+                  {s}
                 </button>
               ))}
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-200 mb-1.5">Language</label>
-            <div className="grid grid-cols-3 gap-2">
-              {["Hinglish", "English", "Hindi"].map((lang) => (
+            <label className="block text-xs font-semibold text-stone-700 mb-1.5">Bhasha</label>
+            <div className="flex gap-2">
+              {["Hinglish", "English", "Hindi"].map((l) => (
                 <button
-                  key={lang}
+                  key={l}
                   type="button"
-                  onClick={() => setLanguage(lang)}
-                  className={`py-2 rounded-xl text-xs font-semibold border transition ${
-                    language === lang
-                      ? "bg-amber-400 text-slate-950 border-amber-400"
-                      : "bg-[#0c1021] border-white/15 text-slate-300 hover:border-white/30"
+                  onClick={() => setLanguage(l)}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition ${
+                    language === l
+                      ? "bg-stone-900 text-white border-stone-900"
+                      : "bg-white text-stone-700 border-stone-300 hover:bg-stone-100"
                   }`}
                 >
-                  {lang}
+                  {l}
                 </button>
               ))}
             </div>
@@ -357,66 +324,62 @@ export default function MerryCardHome() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 rounded-2xl font-extrabold text-sm bg-gradient-to-r from-red-600 via-rose-600 to-amber-500 text-white hover:brightness-110 active:scale-[0.99] transition flex items-center justify-center gap-2 shadow-lg shadow-red-600/25 disabled:opacity-60"
+            className="w-full py-3 rounded-xl font-semibold text-sm bg-red-900 hover:bg-red-800 text-white transition disabled:opacity-60"
           >
-            <Sparkles className="w-4 h-4" />
-            {loading ? "Santa Card Taiyar Kar Raha Hai..." : "Generate Card & Santa Voice"}
+            {loading ? "Card ban raha hai..." : "Card Banayein"}
           </button>
         </form>
 
-        {/* Generated Card Preview & Actions */}
+        {/* Natural Card Output */}
         {result && (
-          <div ref={cardRef} className="space-y-3.5 pt-1">
-            <div
-              className={`relative overflow-hidden rounded-3xl p-6 sm:p-7 bg-gradient-to-br ${activeMode.theme} border border-amber-300/40 shadow-2xl text-center space-y-4`}
-            >
-              <div className="flex justify-center">
-                <span
-                  className={`inline-flex items-center gap-1.5 bg-black/40 backdrop-blur-sm px-3.5 py-1.5 rounded-full text-[11px] font-bold tracking-wide border ${activeMode.accent}`}
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5" /> {result.badge}
-                </span>
+          <div ref={cardSectionRef} className="space-y-3 pt-1">
+            <div className={`rounded-2xl border p-6 sm:p-8 shadow-md space-y-4 ${currentMode.cardBg}`}>
+              <div className="flex items-center justify-between text-xs text-stone-500 border-b border-stone-200 pb-2.5">
+                <span className="font-serif italic">{result.subtitle}</span>
+                <span>Dec 2026</span>
               </div>
 
-              <div className="text-5xl select-none">🎅</div>
+              <div className="py-2 space-y-3 text-center">
+                <div className="text-3xl">🎄</div>
+                <h2 className={`font-serif text-2xl sm:text-3xl font-bold ${currentMode.accentText}`}>
+                  {result.title}
+                </h2>
+                <p className="font-serif text-base sm:text-lg leading-relaxed text-stone-800 pt-1">
+                  {result.message}
+                </p>
+              </div>
 
-              <h2 className="text-2xl sm:text-3xl font-black text-white leading-tight">{result.headline}</h2>
-
-              <p className="text-white/95 text-sm sm:text-base leading-relaxed bg-black/25 rounded-2xl p-4 border border-white/10">
-                “{result.message}”
-              </p>
-
-              <div className="pt-1 flex items-center justify-between text-[11px] text-amber-200/90 font-semibold border-t border-white/15">
-                <span>🎄 Merry Christmas 2026</span>
-                <span>MerryCard</span>
+              <div className="pt-3 border-t border-stone-200 flex items-center justify-between text-xs text-stone-500">
+                <span>Warmest wishes</span>
+                <span className="font-serif font-semibold text-stone-700">MerryCard</span>
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
-                onClick={playSantaVoice}
-                className="py-3 px-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                onClick={handleVoice}
+                className="py-2.5 px-3 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-medium flex items-center justify-center gap-1.5 transition"
               >
-                <Volume2 className="w-4 h-4 shrink-0" />
-                <span>{speaking ? "Playing..." : "Santa Voice"}</span>
+                <Volume2 className="w-4 h-4" />
+                <span>{speaking ? "Sun rahe hain..." : "Voice Note"}</span>
               </button>
 
               <button
                 type="button"
-                onClick={downloadCardImage}
-                className="py-3 px-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                onClick={handleDownload}
+                className="py-2.5 px-3 rounded-xl bg-white hover:bg-stone-100 text-stone-800 border border-stone-300 text-xs font-medium flex items-center justify-center gap-1.5 transition"
               >
-                <Download className="w-4 h-4 shrink-0" />
-                <span>Save PNG</span>
+                <Download className="w-4 h-4" />
+                <span>Download</span>
               </button>
 
               <button
                 type="button"
-                onClick={shareWhatsApp}
-                className="py-3 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                onClick={handleShare}
+                className="py-2.5 px-3 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-medium flex items-center justify-center gap-1.5 transition"
               >
-                <Share2 className="w-4 h-4 shrink-0" />
+                <Share2 className="w-4 h-4" />
                 <span>WhatsApp</span>
               </button>
             </div>
@@ -428,22 +391,22 @@ export default function MerryCardHome() {
                 setName("");
                 setDetail("");
               }}
-              className="w-full py-2.5 rounded-xl text-xs text-slate-400 hover:text-white flex items-center justify-center gap-1.5 transition"
+              className="w-full py-2 text-xs text-stone-600 hover:text-stone-900 flex items-center justify-center gap-1"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Ek Aur Card Banayein
+              <RotateCcw className="w-3.5 h-3.5" /> Naya card banayein
             </button>
           </div>
         )}
       </div>
 
       {/* Footer */}
-      <footer className="border-t border-white/10 py-6 px-4 text-center text-xs text-slate-400 space-y-2">
+      <footer className="border-t border-stone-300/80 bg-[#faf7f2] py-5 px-4 text-center text-xs text-stone-600 space-y-2">
         <div className="flex justify-center gap-5">
-          <a href="/privacy" className="hover:text-white transition">Privacy Policy</a>
-          <a href="/terms" className="hover:text-white transition">Terms & Conditions</a>
-          <a href="/contact" className="hover:text-white transition">Contact Us</a>
+          <a href="/privacy" className="hover:text-stone-900">Privacy Policy</a>
+          <a href="/terms" className="hover:text-stone-900">Terms & Conditions</a>
+          <a href="/contact" className="hover:text-stone-900">Contact Us</a>
         </div>
-        <p className="text-slate-500">© 2026 MerryCard. All rights reserved.</p>
+        <p className="text-stone-500">MerryCard</p>
       </footer>
     </main>
   );

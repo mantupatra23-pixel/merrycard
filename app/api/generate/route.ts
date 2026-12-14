@@ -8,18 +8,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Name is required" }, { status: 400 });
     }
 
+    const cleanName = name.trim();
+    const cleanDetail = detail?.trim() || "";
+    const lang = language || "Hinglish";
+
     const groqKey = process.env.GROQ_API_KEY;
     const geminiKey = process.env.GEMINI_API_KEY;
 
-    const prompt = `You are Santa Claus. Create a short, punchy, viral Christmas card message in ${language || "Hinglish"} (under 45 words) for mode: "${mode}".
-Recipient Name: ${name}
-Extra Detail/Habit: ${detail || "spreading joy"}
-Rules:
-- If mode is "kids": magical, warm, praising their good habit.
-- If mode is "friends": funny, witty Naughty/Nice roast.
-- If mode is "elders": deeply respectful, warm blessings for health and happiness.
-- If mode is "family": festive, joyful greeting for the whole household.
-Return ONLY valid JSON with keys: "badge", "headline", "message", "voiceScript".`;
+    const prompt = `Write a natural, warm, human-sounding Christmas card note in ${lang} for "${cleanName}".
+Mode: ${mode} (kids = warm encouragement for a child, friends = friendly lighthearted teasing/warmth, elders = genuine respectful blessings for parents/grandparents, family = warm greeting for the whole family).
+Context/detail: ${cleanDetail || "general Christmas warmth"}.
+Avoid cheesy AI cliches or robotic tone. Keep it natural, heartfelt, and under 42 words.
+Return ONLY valid JSON with keys: "title", "subtitle", "message", "voiceScript".`;
 
     if (groqKey) {
       const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -60,36 +60,50 @@ Return ONLY valid JSON with keys: "badge", "headline", "message", "voiceScript".
       }
     }
 
-    const naughtyScore = Math.floor(Math.random() * 35) + 60;
-    const presets: Record<string, { badge: string; headline: string; message: string; voiceScript: string }> = {
+    const naturalPresets: Record<
+      string,
+      { title: string; subtitle: string; message: string; voiceScript: string }
+    > = {
       kids: {
-        badge: "OFFICIAL NORTH POLE NICE LIST",
-        headline: `Ho Ho Ho! Merry Christmas, ${name}!`,
-        message: `Santa ne North Pole se dekha ki ${name} ne is saal "${detail || "bahut achhe kaam"}" mein kamaal kiya hai! Tumhara naam Nice List mein sabse upar hai. Khush raho aur muskurate raho!`,
-        voiceScript: `Ho Ho Ho! Merry Christmas ${name}! Santa ne dekha tumne is saal ${detail || "bahut achha kaam"} kiya hai. Keep shining!`,
+        title: `Merry Christmas, ${cleanName}!`,
+        subtitle: "A Special Note From Santa",
+        message: cleanDetail
+          ? `${cleanName}, ${cleanDetail} ke liye bahut shabash! Aise hi khush raho, seekhte raho, aur is Christmas par tumhari har pyaari khushi poori ho.`
+          : `${cleanName}, is saal tumne jo muskaan aur khushi baanti hai wo sabse khaas hai. Merry Christmas aur dher saara pyaar!`,
+        voiceScript: cleanDetail
+          ? `Merry Christmas ${cleanName}! ${cleanDetail} ke liye bahut shabash. Aise hi khush raho!`
+          : `Merry Christmas ${cleanName}! Tumhari muskaan sabse khaas hai. Khush raho!`,
       },
       friends: {
-        badge: `${naughtyScore}% NAUGHTY LIST VERDICT`,
-        headline: `Santa's Report: ${name}`,
-        message: `Santa ke CCTV mein sab record hua hai! "${detail || "Late reply aur fake gym plans"}" ke baad bhi tumhe gift chahiye? Chalo dosti ke naate ek chocolate maaf!`,
-        voiceScript: `Ho Ho Ho ${name}! Santa ne sab dekha hai. ${detail || "Bahut masti ki hai is saal"}, phir bhi Merry Christmas mere dost!`,
+        title: `Merry Christmas, ${cleanName}!`,
+        subtitle: "From Your Circle",
+        message: cleanDetail
+          ? `${cleanName}, "${cleanDetail}" wali aadat toh chalti rahegi, par dosti aur masti mein tumhara koi muqabla nahi. Merry Christmas yaar!`
+          : `${cleanName}, saal bhar ki bhaag-daud aur masti ke beech yeh chhota sa Christmas wish tumhare liye. Hamesha aise hi haste raho!`,
+        voiceScript: cleanDetail
+          ? `Merry Christmas ${cleanName}! ${cleanDetail} ke bawajood tum best dost ho. Khush raho yaar!`
+          : `Merry Christmas ${cleanName}! Hamesha aise hi haste aur muskurate raho!`,
       },
       elders: {
-        badge: "WARM CHRISTMAS BLESSINGS",
-        headline: `With Love & Respect, ${name}`,
-        message: `Aapka aashirwad aur pyaar hi humari sabse badi Christmas gift hai. "${detail || "Hamesha khush aur swasth rahein"}" — yehi humari dua hai. Merry Christmas!`,
-        voiceScript: `Merry Christmas ${name}! Aap hamesha swasth aur khush rahein, yehi humari dil se dua hai.`,
+        title: `Warm Christmas Greetings, ${cleanName}`,
+        subtitle: "With Love & Respect",
+        message: cleanDetail
+          ? `Aapka saath aur ${cleanDetail} humare liye sabse bada sahara hai. Ishwar aapko achhi sehat, shanti aur lambi umar de. Merry Christmas.`
+          : `Aapki duaon aur pyaar se hi ghar mein barkat aur khushi rehti hai. Aap hamesha swasth aur khush rahein, yehi dil se kaamna hai. Merry Christmas.`,
+        voiceScript: `Merry Christmas ${cleanName}. Aap hamesha swasth aur khush rahein, yehi dil se dua hai.`,
       },
       family: {
-        badge: "FAMILY CHRISTMAS EDITION 2026",
-        headline: `Merry Christmas, ${name}!`,
-        message: `Is Christmas par ${name} ke har ghar-aangan mein khushiyan, sehat aur pyaar barkarar rahe. Saath milkar har pal ko yaadgar banayein!`,
-        voiceScript: `Ho Ho Ho! Merry Christmas to ${name}! Wishing your entire family joy, peace, and happiness!`,
+        title: `Merry Christmas, ${cleanName}`,
+        subtitle: "Warm Wishes For The Home",
+        message: cleanDetail
+          ? `${cleanName} ke har sadasya ko dil se Merry Christmas. ${cleanDetail} — aapka ghar hamesha pyaar, apnapan aur khushiyon se bhara rahe.`
+          : `${cleanName} ko dil se Merry Christmas. Aane wale din aapke poore parivaar ke liye sukoon, achhi sehat aur khushiyan lekar aayein.`,
+        voiceScript: `Merry Christmas to ${cleanName}. Aapke poore parivaar ko khushiyon aur achhi sehat ki shubhkamnayein.`,
       },
     };
 
-    return NextResponse.json(presets[mode] || presets.friends);
+    return NextResponse.json(naturalPresets[mode] || naturalPresets.friends);
   } catch {
-    return NextResponse.json({ error: "Failed to generate card" }, { status: 500 });
+    return NextResponse.json({ error: "Could not create card" }, { status: 500 });
   }
 }
